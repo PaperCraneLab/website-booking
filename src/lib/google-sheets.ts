@@ -192,11 +192,24 @@ export async function deleteBlockedSlot(machine: string, date: string, startTime
 // ── Events ────────────────────────────────────────────────────────────────────
 // Events sheet columns: A=Title, B=Description, C=Date, D=Time, E=Cost, F=Image URL, G=Booking Link
 
+/**
+ * Whether an Events row should appear anywhere on the site.
+ * Hidden if: no title, H (Publish) is set to anything other than Y, or I (Event happened) is "No".
+ */
+function isEventVisible(row: unknown[]): boolean {
+  if (!(row[0] ?? '').toString().trim()) return false;
+  const publish = (row[7] ?? '').toString().trim().toUpperCase();
+  if (publish !== '' && publish !== 'Y') return false;
+  const happened = (row[8] ?? '').toString().trim().toUpperCase();
+  if (happened === 'NO' || happened === 'N') return false;
+  return true;
+}
+
 export async function getEvents(): Promise<LabEvent[]> {
   const sheets = getSheets();
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: SPREADSHEET_ID,
-    range: `${EVENTS_SHEET}!A2:H`,
+    range: `${EVENTS_SHEET}!A2:I`,
   });
   const rows = res.data.values ?? [];
 
@@ -204,9 +217,7 @@ export async function getEvents(): Promise<LabEvent[]> {
 
   return rows
     .filter((r) => {
-      if (!r[0]) return false;
-      const publish = (r[7] ?? '').toString().trim().toUpperCase();
-      if (publish !== '' && publish !== 'Y') return false;
+      if (!isEventVisible(r)) return false;
       // Only filter by date when column C is clearly YYYY-MM-DD format
       const dateStr = (r[2] ?? '').toString().trim();
       if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr) && dateStr < todayStr) return false;
@@ -236,7 +247,7 @@ function parseStartMinutes(time: string): number {
 /**
  * All published events (past and upcoming) for the events calendar, sorted by date then start time.
  * Events sheet: A=Title, B=Description, C=Date, D=Time, E=Cost, F=Image URL, G=Booking Link,
- * H=Publish (blank or Y = shown), I=Event happened, J=Instagram post link
+ * H=Publish (blank or Y = shown), I=Event happened ("No" = hidden everywhere), J=Instagram post link
  */
 export async function getAllEvents(): Promise<CalendarEvent[]> {
   const sheets = getSheets();
@@ -248,11 +259,7 @@ export async function getAllEvents(): Promise<CalendarEvent[]> {
 
   return rows
     .map((row, i) => ({ row, i }))
-    .filter(({ row }) => {
-      if (!(row[0] ?? '').toString().trim()) return false;
-      const publish = (row[7] ?? '').toString().trim().toUpperCase();
-      return publish === '' || publish === 'Y';
-    })
+    .filter(({ row }) => isEventVisible(row))
     .map(({ row, i }) => {
       const str = (v: unknown) => (v ?? '').toString().trim();
       const date = str(row[2]);

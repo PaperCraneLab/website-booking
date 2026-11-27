@@ -64,3 +64,19 @@ export function formatDuration(hours: number): string {
   const m = totalMins % 60;
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
+
+/** Ordinal suffix for a day of the month: 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st. */
+function ordinal(n: number): string {
+  if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`;
+  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
+}
+
+/** "2026-11-28" → "Saturday, 28th November". Anything not in YYYY-MM-DD form is returned unchanged. */
+export function formatEventDate(date: string): string {
+  const m = date.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return date;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const weekday = d.toLocaleDateString('en-GB', { weekday: 'long' });
+  const month = d.toLocaleDateString('en-GB', { month: 'long' });
+  return `${weekday}, ${ordinal(d.getDate())} ${month}`;
+}

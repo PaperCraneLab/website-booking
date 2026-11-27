@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, CalendarDays, List, Clock, X } from 'lucide-
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { CalendarEvent } from '@/types';
 import EventCard from '@/components/EventCard';
-import { cn } from '@/lib/utils';
+import { cn, formatEventDate } from '@/lib/utils';
 
 interface Props {
   events: CalendarEvent[];
@@ -18,11 +18,6 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const toIso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
-
-function formatLongDate(iso: string) {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-}
 
 function formatCost(cost: string) {
   const c = cost.trim();
@@ -143,7 +138,7 @@ export default function EventsCalendar({ events, today }: Props) {
                     tabIndex={0}
                     onClick={() => setSelected(iso)}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSelected(iso))}
-                    aria-label={`${formatLongDate(iso)}, ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}`}
+                    aria-label={`${formatEventDate(iso)}, ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}`}
                     className={cn(
                       'min-h-[4rem] md:min-h-[7.5rem] p-1 md:p-1.5 border-b border-r border-gray-100 [&:nth-child(7n)]:border-r-0 text-left cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pcl-blue',
                       isSelected ? 'bg-pcl-blue/10' : 'hover:bg-gray-50'
@@ -203,7 +198,7 @@ export default function EventsCalendar({ events, today }: Props) {
           {/* Selected date panel */}
           <div className="mt-8">
             <h4 className="font-bold text-lg text-pcl-dark-gray mb-4">
-              {selected === today ? 'Today · ' : ''}{formatLongDate(selected)}
+              {selected === today ? 'Today · ' : ''}{formatEventDate(selected)}
             </h4>
             {selectedEvents.length > 0 ? (
               <div className="space-y-3">

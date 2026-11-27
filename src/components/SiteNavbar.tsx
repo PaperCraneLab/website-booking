@@ -7,7 +7,7 @@ import Image from 'next/image';
 const navLinks = [
   { href: '/', label: 'Home' },
   { href: '/makerspace', label: 'Makerspace' },
-  { href: '/makerspace#events', label: 'Upcoming Events' },
+  { href: '/makerspace#events', label: 'Events' },
   { href: '/book', label: 'Book a Pass' },
   { href: '/faq', label: 'FAQ' },
   { href: '/#donate', label: 'Donate' },

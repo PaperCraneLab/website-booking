@@ -2,7 +2,7 @@
 
 import { ReactNode, useState } from 'react';
 import { LabEvent } from '@/types';
-import { cn } from '@/lib/utils';
+import { cn, formatEventDate } from '@/lib/utils';
 
 interface Props {
   event: LabEvent;
@@ -37,7 +37,7 @@ export default function EventCard({ event, fullDescription = false, footer, clas
             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-pcl-blue shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
-            <span>{event.date}</span>
+            <span>{formatEventDate(event.date)}</span>
           </div>
           {event.time && (
             <div className="flex items-center gap-2 text-gray-500">
