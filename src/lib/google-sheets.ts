@@ -1,5 +1,5 @@
 import { google } from 'googleapis';
-import { Booking, BlockedSlot, BookingType, LabEvent, DayHours } from '@/types';
+import { Booking, BlockedSlot, BookingType, LabEvent, CalendarEvent, DayHours } from '@/types';
 
 function getAuth() {
   let credentials: Record<string, string>;
@@ -221,6 +221,59 @@ export async function getEvents(): Promise<LabEvent[]> {
       imageUrl:    row[5] ?? '',
       bookingLink: row[6] ?? '',
     }));
+}
+
+/** Parse the start of a time range like "7:00pm - 9:00pm" or "5pm - 8:30pm" into minutes after midnight. */
+function parseStartMinutes(time: string): number {
+  const m = time.trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+  if (!m) return 9999;
+  let h = Number(m[1]) % 12;
+  const min = Number(m[2] ?? 0);
+  if ((m[3] ?? '').toLowerCase() === 'pm') h += 12;
+  return h * 60 + min;
+}
+
+/**
+ * All published events (past and upcoming) for the events calendar, sorted by date then start time.
+ * Events sheet: A=Title, B=Description, C=Date, D=Time, E=Cost, F=Image URL, G=Booking Link,
+ * H=Publish (blank or Y = shown), I=Event happened, J=Instagram post link
+ */
+export async function getAllEvents(): Promise<CalendarEvent[]> {
+  const sheets = getSheets();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${EVENTS_SHEET}!A2:J`,
+  });
+  const rows = res.data.values ?? [];
+
+  return rows
+    .map((row, i) => ({ row, i }))
+    .filter(({ row }) => {
+      if (!(row[0] ?? '').toString().trim()) return false;
+      const publish = (row[7] ?? '').toString().trim().toUpperCase();
+      return publish === '' || publish === 'Y';
+    })
+    .map(({ row, i }) => {
+      const str = (v: unknown) => (v ?? '').toString().trim();
+      const date = str(row[2]);
+      const time = str(row[3]);
+      return {
+        id:            `row-${i + 2}`,
+        title:         str(row[0]),
+        description:   (row[1] ?? '').toString().replace(/\r/g, '').trim(),
+        date,
+        time,
+        cost:          str(row[4]),
+        imageUrl:      str(row[5]),
+        bookingLink:   str(row[6]),
+        instagramLink: str(row[9]),
+        isoDate:       /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '',
+        startMinutes:  parseStartMinutes(time),
+      };
+    })
+    .sort((a, b) =>
+      (a.isoDate || '9999').localeCompare(b.isoDate || '9999') || a.startMinutes - b.startMinutes
+    );
 }
 
 // ── Open Hours ────────────────────────────────────────────────────────────────

@@ -58,6 +58,14 @@ export interface LabEvent {
   bookingLink: string;
 }
 
+/** An event as shown on the events calendar (includes past events). */
+export interface CalendarEvent extends LabEvent {
+  id: string;
+  isoDate: string;        // YYYY-MM-DD, or '' if the sheet date isn't in that format
+  startMinutes: number;   // minutes after midnight parsed from `time`, for sorting (9999 if unknown)
+  instagramLink: string;
+}
+
 export interface Machine {
   id: string;
   name: string;

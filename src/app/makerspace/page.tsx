@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import SectionTitle from '@/components/SectionTitle';
 import PclPass from '@/components/PclPass';
-import EventCard from '@/components/EventCard';
-import { getEvents } from '@/lib/google-sheets';
-import { LabEvent } from '@/types';
+import EventsCalendar from '@/components/EventsCalendar';
+import { getAllEvents } from '@/lib/google-sheets';
+import { CalendarEvent } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,9 +13,12 @@ export const metadata = {
 };
 
 export default async function MakerspacePage() {
-  let events: LabEvent[] = [];
+  // "Today" in the lab's timezone (Bangalore), so events flip to past at local midnight
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+  let events: CalendarEvent[] = [];
   try {
-    events = await getEvents();
+    events = await getAllEvents();
   } catch {
     // Sheet may not exist yet or credentials not configured — show no events
   }
@@ -34,11 +37,9 @@ export default async function MakerspacePage() {
               <div className="flex flex-wrap gap-4">
                 <a href="#about" className="btn-primary">Explore the Space</a>
                 <Link href="/book" className="btn-secondary">Book a PCL Pass</Link>
-                {events.length > 0 && (
-                  <a href="#events" className="border-2 border-pcl-blue text-pcl-blue font-bold py-3 px-6 rounded-md transition-all hover:bg-pcl-blue hover:text-white">
-                    Upcoming Events
-                  </a>
-                )}
+                <a href="#events" className="border-2 border-pcl-blue text-pcl-blue font-bold py-3 px-6 rounded-md transition-all hover:bg-pcl-blue hover:text-white">
+                  Events Calendar
+                </a>
               </div>
 
               <div className="mt-12 pt-8">
@@ -64,35 +65,16 @@ export default async function MakerspacePage() {
         </div>
       </section>
 
-      {/* Upcoming Events — prominent, second section */}
+      {/* Events calendar — prominent, second section */}
       <section className="py-16 bg-pcl-blue/5 border-y border-pcl-blue/10" id="events">
         <div className="container">
-          <div className="mb-10">
+          <div className="mb-8">
             <p className="text-pcl-blue font-semibold text-sm uppercase tracking-wide mb-1">At the Lab</p>
-            <h2 className="text-3xl md:text-4xl font-bold text-pcl-dark-gray">Upcoming Events</h2>
+            <h2 className="text-3xl md:text-4xl font-bold text-pcl-dark-gray">Events Calendar</h2>
             <p className="text-gray-500 mt-2">Workshops, meetups and hands-on sessions at the PCL Makerspace</p>
           </div>
 
-          {events.length > 0 ? (
-            <div className="relative">
-              <div className="overflow-y-auto max-h-[840px] pr-2 pb-2" style={{ scrollbarWidth: 'thin', scrollbarColor: '#11B2CA #f3f4f6' }}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {events.map((event, i) => (
-                    <EventCard key={i} event={event} />
-                  ))}
-                </div>
-              </div>
-              {events.length > 3 && (
-                <div className="pointer-events-none absolute bottom-0 left-0 right-2 h-16 bg-gradient-to-t from-pcl-blue/5 to-transparent rounded-b-lg" />
-              )}
-            </div>
-          ) : (
-            <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-pcl-blue/30">
-              <p className="text-4xl mb-4">📅</p>
-              <h3 className="font-bold text-lg text-pcl-dark-gray mb-2">No upcoming events right now</h3>
-              <p className="text-gray-500 text-sm">Check back soon — we run regular workshops and sessions.</p>
-            </div>
-          )}
+          <EventsCalendar events={events} today={today} />
         </div>
       </section>
 

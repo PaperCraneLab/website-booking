@@ -1,21 +1,28 @@
 'use client';
 
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { LabEvent } from '@/types';
+import { cn } from '@/lib/utils';
 
 interface Props {
   event: LabEvent;
+  /** Always show the full description (no "Show more" toggle) — used in the calendar pop-up. */
+  fullDescription?: boolean;
+  /** Replaces the default "Book your spot" button, e.g. for past events. */
+  footer?: ReactNode;
+  className?: string;
 }
 
-export default function EventCard({ event }: Props) {
+export default function EventCard({ event, fullDescription = false, footer, className }: Props) {
   const [expanded, setExpanded] = useState(false);
+  const showDescription = fullDescription || expanded;
 
   return (
-    <div className="bg-white rounded-xl shadow-md overflow-hidden flex flex-col">
+    <div className={cn('bg-white rounded-xl shadow-md overflow-hidden flex flex-col', className)}>
       {/* 4:5 image */}
       <div className="aspect-[4/5] overflow-hidden bg-gray-100">
         {event.imageUrl ? (
-          <img src={event.imageUrl} alt={event.title} className="w-full h-full object-cover" />
+          <img referrerPolicy="no-referrer" src={event.imageUrl} alt={event.title} className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-5xl">📅</div>
         )}
@@ -53,19 +60,21 @@ export default function EventCard({ event }: Props) {
         {/* Expandable description */}
         {event.description && (
           <div className="mb-4">
-            {expanded && (
-              <p className="text-gray-600 text-sm leading-relaxed mb-2">{event.description}</p>
+            {showDescription && (
+              <p className={cn('text-gray-600 text-sm leading-relaxed mb-2', fullDescription && 'whitespace-pre-line')}>{event.description}</p>
             )}
-            <button
-              onClick={() => setExpanded(!expanded)}
-              className="text-pcl-blue text-sm font-semibold hover:underline"
-            >
-              {expanded ? 'Show less' : 'Show more'}
-            </button>
+            {!fullDescription && (
+              <button
+                onClick={() => setExpanded(!expanded)}
+                className="text-pcl-blue text-sm font-semibold hover:underline"
+              >
+                {expanded ? 'Show less' : 'Show more'}
+              </button>
+            )}
           </div>
         )}
 
-        {event.bookingLink && (
+        {footer !== undefined ? footer : event.bookingLink && (
           <a href={event.bookingLink} target="_blank" rel="noopener noreferrer" className="btn-primary text-center text-sm !py-2.5 mt-auto">
             Book your spot
           </a>
