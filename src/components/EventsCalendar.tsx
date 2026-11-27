@@ -28,7 +28,7 @@ function formatCost(cost: string) {
 
 export default function EventsCalendar({ events, today }: Props) {
   const [ty, tm] = today.split('-').map(Number);
-  const [view, setView] = useState<'calendar' | 'list'>('calendar');
+  const [view, setView] = useState<'calendar' | 'list'>('list');
   const [cursor, setCursor] = useState({ year: ty, month: tm - 1 });
   const [selected, setSelected] = useState(today);
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null);
